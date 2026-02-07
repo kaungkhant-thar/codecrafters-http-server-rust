@@ -1,4 +1,4 @@
-use std::io::Write;
+use std::io::{BufRead, BufReader, Read, Write};
 #[allow(unused_imports)]
 use std::net::TcpListener;
 
@@ -11,9 +11,21 @@ fn main() {
     for stream in listener.incoming() {
         match stream {
             Ok(mut stream) => {
-                println!("accepted new connection");
-                if let Err(e) = stream.write(b"HTTP/1.1 200 OK\r\n\r\n") {
-                    eprint!("Failed to write: {}", e);
+                let mut reader = BufReader::new(&stream);
+                let mut buffer = String::new();
+
+                reader.read_line(&mut buffer).unwrap();
+
+                let parts: Vec<&str> = buffer.split_whitespace().collect();
+                let path = parts[1];
+
+                println!("Requested path: {:#?}", parts);
+                if path == "/" {
+                    let response = "HTTP/1.1 200 OK\r\n\r\n";
+                    stream.write(response.as_bytes()).unwrap();
+                } else {
+                    let response = "HTTP/1.1 404 Not Found\r\n\r\n";
+                    stream.write(response.as_bytes()).unwrap();
                 }
             }
             Err(e) => {
