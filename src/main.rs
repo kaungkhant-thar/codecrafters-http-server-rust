@@ -26,8 +26,9 @@ fn main() {
                 } else if path.contains("/echo") {
                     let echo = path.split("/").last().unwrap();
                     let response = format!(
-                        "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\nabc",
-                        echo.len()
+                        "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",
+                        echo.len(),
+                        echo
                     );
                     stream.write(response.as_bytes()).unwrap();
                 } else {
