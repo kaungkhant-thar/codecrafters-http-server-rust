@@ -1,4 +1,4 @@
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, Write};
 #[allow(unused_imports)]
 use std::net::TcpListener;
 
@@ -19,9 +19,16 @@ fn main() {
                 let parts: Vec<&str> = buffer.split_whitespace().collect();
                 let path = parts[1];
 
-                println!("Requested path: {:#?}", parts);
+                println!("Requested path: {:#?} path: {}", parts, path);
                 if path == "/" {
                     let response = "HTTP/1.1 200 OK\r\n\r\n";
+                    stream.write(response.as_bytes()).unwrap();
+                } else if path.contains("/echo") {
+                    let echo = path.split("/").last().unwrap();
+                    let response = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\nabc",
+                        echo.len()
+                    );
                     stream.write(response.as_bytes()).unwrap();
                 } else {
                     let response = "HTTP/1.1 404 Not Found\r\n\r\n";
