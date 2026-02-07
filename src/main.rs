@@ -10,9 +10,11 @@ fn main() {
 
     for stream in listener.incoming() {
         match stream {
-            Ok(mut tcp_stream) => {
+            Ok(mut stream) => {
                 println!("accepted new connection");
-                let _ = tcp_stream.write(b"HTTP/1.1 200 OK\r\n\r\n");
+                if let Err(e) = stream.write(b"HTTP/1.1 200 OK\r\n\r\n") {
+                    eprint!("Failed to write: {}", e);
+                }
             }
             Err(e) => {
                 println!("error: {}", e);
