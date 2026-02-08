@@ -47,7 +47,9 @@ fn handle_connection(mut stream: TcpStream, directory: &str) {
         let response = route(&request, directory);
         let _ = stream.write_all(&response);
 
-        if &request.get_header("connection") == "close" {
+        if request.get_header("connection") == "close" {
+            println!("Connection closed!");
+            let _ = stream.write_all(&response::close_connection());
             break;
         }
     }

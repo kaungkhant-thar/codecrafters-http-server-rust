@@ -1,5 +1,5 @@
-use flate2::write::GzEncoder;
 use flate2::Compression;
+use flate2::write::GzEncoder;
 use std::io::Write;
 
 pub fn ok(body: &str) -> Vec<u8> {
@@ -19,7 +19,8 @@ pub fn text(body: &str, use_gzip: bool) -> Vec<u8> {
             "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",
             body.len(),
             body
-        ).into_bytes()
+        )
+        .into_bytes()
     }
 }
 
@@ -43,4 +44,8 @@ fn gzip_compress(data: &[u8]) -> Vec<u8> {
     let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
     encoder.write_all(data).unwrap();
     encoder.finish().unwrap()
+}
+
+pub fn close_connection() -> Vec<u8> {
+    b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n".to_vec()
 }
