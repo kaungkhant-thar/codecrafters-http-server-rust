@@ -21,11 +21,9 @@ fn handle_connection(mut stream: TcpStream) {
     if reader.read_line(&mut request_line).is_err() {
         return;
     }
+    println!("Request Line: {}", request_line);
 
-    let path = request_line
-        .split_whitespace()
-        .nth(1)
-        .unwrap_or("/");
+    let path = request_line.split_whitespace().nth(1).unwrap_or("/");
 
     println!("Requested path: {}", path);
 
@@ -37,6 +35,26 @@ fn handle_connection(mut stream: TcpStream) {
                 "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",
                 echo.len(),
                 echo
+            )
+        }
+        p if p == "/user-agent" => {
+            let mut user_agent = String::new();
+
+            loop {
+                let mut line = String::new();
+                if reader.read_line(&mut line).is_err() || line == "\r\n" {
+                    break;
+                }
+
+                if line.to_lowercase().starts_with("user-agent") {
+                    user_agent = line.split_whitespace().nth(1).unwrap().to_string();
+                }
+            }
+
+            format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",
+                user_agent.len(),
+                user_agent
             )
         }
         _ => "HTTP/1.1 404 Not Found\r\n\r\n".to_string(),
