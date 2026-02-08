@@ -6,9 +6,14 @@ use crate::response;
 pub fn route(request: &Request, directory: &str) -> String {
     match request.path.as_str() {
         "/" => response::ok(""),
-        p if p.starts_with("/echo/") => response::text(&p[6..]),
+        p if p.starts_with("/echo/") => {
+            response::text(&p[6..], &request.get_header("Accept-Encoding"))
+        }
         p if p.starts_with("/files/") => handle_files(request, &p[7..], directory),
-        "/user-agent" => response::text(&request.get_header("user-agent")),
+        "/user-agent" => response::text(
+            &request.get_header("user-agent"),
+            &request.get_header("Accept-Encoding"),
+        ),
         _ => response::not_found(),
     }
 }

@@ -26,6 +26,8 @@ impl Request {
             headers.push(line);
         }
 
+        println!("Headers: {:#?}", headers);
+
         let content_length = get_header_value(&headers, "content-length")
             .parse::<usize>()
             .unwrap_or(0);
@@ -51,7 +53,7 @@ impl Request {
 fn get_header_value(headers: &[String], name: &str) -> String {
     headers
         .iter()
-        .find(|h| h.to_lowercase().starts_with(name))
+        .find(|h| h.to_lowercase().starts_with(&name.to_lowercase()))
         .and_then(|h| h.split_whitespace().nth(1))
         .unwrap_or("")
         .to_string()
