@@ -40,9 +40,15 @@ fn parse_directory_arg() -> String {
 }
 
 fn handle_connection(mut stream: TcpStream, directory: &str) {
-    let mut reader = BufReader::new(&stream);
-    let request = Request::parse(&mut reader);
+    loop {
+        let mut reader = BufReader::new(&stream);
+        let request = Request::parse(&mut reader);
 
-    let response = route(&request, directory);
-    let _ = stream.write_all(&response);
+        let response = route(&request, directory);
+        let _ = stream.write_all(&response);
+
+        if &request.get_header("connection") == "close" {
+            break;
+        }
+    }
 }
