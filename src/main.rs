@@ -16,49 +16,57 @@ fn main() {
 
 fn handle_connection(mut stream: TcpStream) {
     let mut reader = BufReader::new(&stream);
-    let mut request_line = String::new();
-
-    if reader.read_line(&mut request_line).is_err() {
-        return;
-    }
-    println!("Request Line: {}", request_line);
+    let (request_line, headers) = parse_request(&mut reader);
 
     let path = request_line.split_whitespace().nth(1).unwrap_or("/");
-
     println!("Requested path: {}", path);
 
-    let response = match path {
-        "/" => "HTTP/1.1 200 OK\r\n\r\n".to_string(),
-        p if p.starts_with("/echo/") => {
-            let echo = &p[6..]; // Skip "/echo/"
-            format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",
-                echo.len(),
-                echo
-            )
-        }
-        p if p == "/user-agent" => {
-            let mut user_agent = String::new();
-
-            loop {
-                let mut line = String::new();
-                if reader.read_line(&mut line).is_err() || line == "\r\n" {
-                    break;
-                }
-
-                if line.to_lowercase().starts_with("user-agent") {
-                    user_agent = line.split_whitespace().nth(1).unwrap().to_string();
-                }
-            }
-
-            format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",
-                user_agent.len(),
-                user_agent
-            )
-        }
-        _ => "HTTP/1.1 404 Not Found\r\n\r\n".to_string(),
-    };
-
+    let response = route(path, &headers);
     let _ = stream.write(response.as_bytes());
+}
+
+fn parse_request(reader: &mut BufReader<&TcpStream>) -> (String, Vec<String>) {
+    let mut request_line = String::new();
+    let _ = reader.read_line(&mut request_line);
+
+    let mut headers = Vec::new();
+    loop {
+        let mut line = String::new();
+        if reader.read_line(&mut line).is_err() || line == "\r\n" {
+            break;
+        }
+        headers.push(line);
+    }
+
+    (request_line, headers)
+}
+
+fn route(path: &str, headers: &[String]) -> String {
+    match path {
+        "/" => ok_response(""),
+        p if p.starts_with("/echo/") => text_response(&p[6..]),
+        "/user-agent" => text_response(&get_header(headers, "user-agent")),
+        _ => "HTTP/1.1 404 Not Found\r\n\r\n".to_string(),
+    }
+}
+
+fn get_header(headers: &[String], name: &str) -> String {
+    headers
+        .iter()
+        .find(|h| h.to_lowercase().starts_with(name))
+        .and_then(|h| h.split_whitespace().nth(1))
+        .unwrap_or("")
+        .to_string()
+}
+
+fn ok_response(body: &str) -> String {
+    format!("HTTP/1.1 200 OK\r\n\r\n{}", body)
+}
+
+fn text_response(body: &str) -> String {
+    format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",
+        body.len(),
+        body
+    )
 }
