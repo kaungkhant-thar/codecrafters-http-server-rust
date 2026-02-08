@@ -44,12 +44,12 @@ fn handle_connection(mut stream: TcpStream, directory: &str) {
         let mut reader = BufReader::new(&stream);
         let request = Request::parse(&mut reader);
 
+        let should_close = request.get_header("connection") == "close";
+
         let response = route(&request, directory);
         let _ = stream.write_all(&response);
 
-        if request.get_header("connection") == "close" {
-            println!("Connection closed!");
-            let _ = stream.write_all(&response::close_connection());
+        if should_close {
             break;
         }
     }
