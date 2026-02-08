@@ -1,30 +1,47 @@
+use std::env;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::Arc;
 use std::{fs, thread};
 
 fn main() {
     println!("Logs from your program will appear here!");
+
+    let directory = parse_directory_arg();
+    let directory = Arc::new(directory);
 
     let listener = TcpListener::bind("127.0.0.1:4221").unwrap();
 
     for stream in listener.incoming() {
         match stream {
             Ok(stream) => {
-                thread::spawn(|| handle_connection(stream));
+                let dir = Arc::clone(&directory);
+                thread::spawn(move || handle_connection(stream, &dir));
             }
             Err(e) => eprintln!("Connection error: {}", e),
         }
     }
 }
 
-fn handle_connection(mut stream: TcpStream) {
+fn parse_directory_arg() -> String {
+    let args: Vec<String> = env::args().collect();
+
+    let position = args.iter().position(|arg| arg == "--directory");
+
+    match position {
+        Some(i) => args[i + 1].clone(),
+        None => "/tmp".to_string(),
+    }
+}
+
+fn handle_connection(mut stream: TcpStream, directory: &str) {
     let mut reader = BufReader::new(&stream);
     let (request_line, headers) = parse_request(&mut reader);
 
     let path = request_line.split_whitespace().nth(1).unwrap_or("/");
     println!("Requested path: {}", path);
 
-    let response = route(path, &headers);
+    let response = route(path, &headers, directory);
     let _ = stream.write(response.as_bytes());
 }
 
@@ -44,11 +61,11 @@ fn parse_request(reader: &mut BufReader<&TcpStream>) -> (String, Vec<String>) {
     (request_line, headers)
 }
 
-fn route(path: &str, headers: &[String]) -> String {
+fn route(path: &str, headers: &[String], directory: &str) -> String {
     match path {
         "/" => ok_response(""),
         p if p.starts_with("/echo/") => text_response(&p[6..]),
-        p if p.starts_with("/files/") => match get_binary_file(&p[7..]) {
+        p if p.starts_with("/files/") => match get_binary_file(&p[7..], directory) {
             Some(body) => binary_response(&body),
             None => not_found_response(),
         },
@@ -57,8 +74,8 @@ fn route(path: &str, headers: &[String]) -> String {
     }
 }
 
-fn get_binary_file(filename: &str) -> Option<Vec<u8>> {
-    fs::read(format!("/tmp/{}", filename)).ok()
+fn get_binary_file(filename: &str, directory: &str) -> Option<Vec<u8>> {
+    fs::read(format!("{}/{}", directory, filename)).ok()
 }
 fn get_header(headers: &[String], name: &str) -> String {
     headers
