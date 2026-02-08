@@ -7,15 +7,30 @@ pub fn route(request: &Request, directory: &str) -> String {
     match request.path.as_str() {
         "/" => response::ok(""),
         p if p.starts_with("/echo/") => response::text(&p[6..]),
-        p if p.starts_with("/files/") => match get_file(&p[7..], directory) {
+        p if p.starts_with("/files/") => handle_files(request, &p[7..], directory),
+        "/user-agent" => response::text(&request.get_header("user-agent")),
+        _ => response::not_found(),
+    }
+}
+
+fn handle_files(request: &Request, filename: &str, directory: &str) -> String {
+    match request.method.as_str() {
+        "GET" => match get_file(filename, directory) {
             Some(body) => response::binary(&body),
             None => response::not_found(),
         },
-        "/user-agent" => response::text(&request.get_header("user-agent")),
+        "POST" => match create_file(filename, directory, &request.body) {
+            Ok(_) => response::created(),
+            Err(_) => response::not_found(),
+        },
         _ => response::not_found(),
     }
 }
 
 fn get_file(filename: &str, directory: &str) -> Option<Vec<u8>> {
     fs::read(format!("{}/{}", directory, filename)).ok()
+}
+
+fn create_file(filename: &str, directory: &str, content: &[u8]) -> std::io::Result<()> {
+    fs::write(format!("{}/{}", directory, filename), content)
 }

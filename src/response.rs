@@ -21,3 +21,7 @@ pub fn binary(body: &[u8]) -> String {
 pub fn not_found() -> String {
     "HTTP/1.1 404 Not Found\r\n\r\n".to_string()
 }
+
+pub fn created() -> String {
+    "HTTP/1.1 201 Created\r\n\r\n".to_string()
+}
