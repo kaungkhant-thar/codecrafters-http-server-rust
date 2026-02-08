@@ -21,6 +21,7 @@ fn main() {
         match stream {
             Ok(stream) => {
                 let dir = Arc::clone(&directory);
+                println!("New connection received.");
                 thread::spawn(move || handle_connection(stream, &dir));
             }
             Err(e) => eprintln!("Connection error: {}", e),
@@ -41,8 +42,6 @@ fn parse_directory_arg() -> String {
 fn handle_connection(mut stream: TcpStream, directory: &str) {
     let mut reader = BufReader::new(&stream);
     let request = Request::parse(&mut reader);
-
-    println!("Requested path: {}", request.path);
 
     let response = route(&request, directory);
     let _ = stream.write_all(&response);

@@ -26,8 +26,6 @@ impl Request {
             headers.push(line);
         }
 
-        println!("Headers: {:#?}", headers);
-
         let content_length = get_header_value(&headers, "content-length")
             .parse::<usize>()
             .unwrap_or(0);
@@ -51,7 +49,6 @@ impl Request {
 
     pub fn supports_encoding(&self, encoding: &str) -> bool {
         let accept = self.get_header("accept-encoding");
-        println!("accept: {:#?} encoding: {}", accept, encoding);
         accept.split(',').map(|s| s.trim()).any(|s| s == encoding)
     }
 }
@@ -60,8 +57,8 @@ fn get_header_value(headers: &[String], name: &str) -> String {
     headers
         .iter()
         .find(|h| h.to_lowercase().starts_with(&name.to_lowercase()))
-        .and_then(|h| h.split_once(':'))  // Split at first ":"
-        .map(|(_, value)| value.trim())   // Get value part and trim whitespace
+        .and_then(|h| h.split_once(':')) // Split at first ":"
+        .map(|(_, value)| value.trim()) // Get value part and trim whitespace
         .unwrap_or("")
         .to_string()
 }
