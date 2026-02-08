@@ -3,32 +3,20 @@ use std::fs;
 use crate::request::Request;
 use crate::response;
 
-pub fn route(request: &Request, directory: &str) -> String {
+pub fn route(request: &Request, directory: &str) -> Vec<u8> {
     match request.path.as_str() {
         "/" => response::ok(""),
         p if p.starts_with("/echo/") => {
-            let encoding = if request.supports_encoding("gzip") {
-                "gzip"
-            } else {
-                ""
-            };
-            println!(
-                "support gzip: {}, encoding: {}",
-                request.supports_encoding("gzip"),
-                encoding
-            );
-            response::text(&p[6..], encoding)
+            let use_gzip = request.supports_encoding("gzip");
+            response::text(&p[6..], use_gzip)
         }
         p if p.starts_with("/files/") => handle_files(request, &p[7..], directory),
-        "/user-agent" => response::text(
-            &request.get_header("user-agent"),
-            &request.get_header("Accept-Encoding"),
-        ),
+        "/user-agent" => response::text(&request.get_header("user-agent"), false),
         _ => response::not_found(),
     }
 }
 
-fn handle_files(request: &Request, filename: &str, directory: &str) -> String {
+fn handle_files(request: &Request, filename: &str, directory: &str) -> Vec<u8> {
     match request.method.as_str() {
         "GET" => match get_file(filename, directory) {
             Some(body) => response::binary(&body),

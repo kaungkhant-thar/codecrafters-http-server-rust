@@ -45,5 +45,5 @@ fn handle_connection(mut stream: TcpStream, directory: &str) {
     println!("Requested path: {}", request.path);
 
     let response = route(&request, directory);
-    let _ = stream.write(response.as_bytes());
+    let _ = stream.write_all(&response);
 }
