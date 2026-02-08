@@ -3,6 +3,7 @@ pub fn ok(body: &str) -> String {
 }
 
 pub fn text(body: &str, content_encoding: &str) -> String {
+    println!("content_encoding: {}", content_encoding);
     let encoding_header = if content_encoding == "gzip" {
         format!("Content-Encoding: {}\r\n", content_encoding)
     } else {

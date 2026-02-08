@@ -7,7 +7,17 @@ pub fn route(request: &Request, directory: &str) -> String {
     match request.path.as_str() {
         "/" => response::ok(""),
         p if p.starts_with("/echo/") => {
-            response::text(&p[6..], &request.get_header("Accept-Encoding"))
+            let encoding = if request.supports_encoding("gzip") {
+                "gzip"
+            } else {
+                ""
+            };
+            println!(
+                "support gzip: {}, encoding: {}",
+                request.supports_encoding("gzip"),
+                encoding
+            );
+            response::text(&p[6..], encoding)
         }
         p if p.starts_with("/files/") => handle_files(request, &p[7..], directory),
         "/user-agent" => response::text(
